@@ -193,7 +193,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 SizedBox(width: isNarrow ? 4 : 8),
                 if (screenWidth >= 540) ...[
                   const Text(
-                    'Mab-Focus v4.1.0',
+                    AppMeta.shortTitle,
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                   ),
                   const SizedBox(width: 6),

@@ -131,6 +131,43 @@ void main() {
 
       await db.close();
     });
+
+    test('switching from Stopwatch Work to Life calculates break countdown & restores Stopwatch on return to Work',
+        () async {
+      final (db, provider) = await createTestProvider();
+      final t1 = DateTime.now();
+      final t0 = t1.subtract(const Duration(minutes: 50));
+      await provider.resetFlowmodoroCycle(atTime: t0);
+
+      // ۱. کار ۵۰ دقیقه‌ای با کرنومتر آزاد
+      await provider.switchRealm(
+        AppRealm.work,
+        title: 'کار با کرنومتر',
+        clockType: ClockType.stopwatch,
+        atTime: t0,
+      );
+      expect(provider.pomodoroState.clockType, ClockType.stopwatch);
+
+      // ۲. ورود به استراحت (زندگی) بدون تعیین دستی clockType
+      await provider.switchRealm(AppRealm.life, atTime: t1);
+
+      expect(provider.pomodoroState.isLife, isTrue);
+      expect(provider.pomodoroState.clockType, ClockType.pomodoro);
+      // ۵۰ دقیقه / ۵ = ۱۰ دقیقه = ۶۰۰ ثانیه
+      expect(provider.pomodoroState.targetSeconds, 600);
+      expect(provider.pomodoroState.isOvertime, isFalse);
+      expect(provider.pomodoroState.remainingSeconds, inInclusiveRange(598, 600));
+
+      // ۳. بازگشت به کار -> بازیابی خودکار کرنومتر
+      final t2 = t1.add(const Duration(minutes: 10));
+      await provider.switchRealm(AppRealm.work, atTime: t2);
+
+      expect(provider.pomodoroState.isWork, isTrue);
+      expect(provider.pomodoroState.clockType, ClockType.stopwatch);
+      expect(provider.pomodoroState.targetSeconds, 0);
+
+      await db.close();
+    });
   });
 
   group('7 Engineering Challenges Verification Tests', () {

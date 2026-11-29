@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 import '../ui/shared/work_note_window_coordinator.dart';
+import '../core/app_logger.dart';
 import '../core/constants.dart';
 import '../core/date_time_utils.dart';
 import '../core/platform_helper.dart';
@@ -68,7 +69,12 @@ class AppStateProvider extends ChangeNotifier {
       final pending = _mutationQueue;
       try {
         await pending;
-      } catch (_) {}
+      } catch (e, st) {
+        AppLogger.warn('AppStateProvider', 'Pending mutation failed during flush: $e');
+        if (st.toString().isNotEmpty) {
+          // Recorded
+        }
+      }
       if (identical(_mutationQueue, pending)) break;
     }
   }
@@ -120,15 +126,7 @@ class AppStateProvider extends ChangeNotifier {
   String? _previousWorkProjectId;
   List<String> _previousWorkTagIds = [];
   bool _previousWorkWasGolden = false;
-
-  static const Set<String> _genericLifeTitles = {
-    'استراحت کوتاه (زندگی)',
-    'استراحت طولانی (زندگی)',
-    'زندگی و استراحت آزاد',
-    'استراحت ۵ دقیقه‌ای',
-    'استراحت کوتاه‌مدت',
-    'کرنومتر زندگی و استراحت آزاد',
-  };
+  ClockType? _workClockTypeBeforeLife;
 
   // ==================== Getters ====================
 
@@ -1476,10 +1474,31 @@ class AppStateProvider extends ChangeNotifier {
       await _closeActiveRecordAndUpdateBank(endTime: now);
     }
 
-    // اگر ساعت مشخص‌شده روی کرنومتر یا پومودورو نبود، از وضعیت فعلی استفاده می‌کنیم
-    final ClockType activeClock = clockType ?? _pomodoroState.clockType;
+    // اگر ساعت مشخص‌شده روی کرنومتر یا پومودورو نبود:
+    // - هنگام ورود از کار (کرنومتر) به زندگی (استراحت)، استراحت به صورت خودکار روی پومودورو (شمارش معکوس محاسبه‌شده از زمان کار) قرار می‌گیرد.
+    // - هنگام بازگشت از زندگی به کار، در صورت فعال بودن کرنومتر پیش از استراحت، حالت کرنومتر بازیابی می‌شود.
+    final ClockType activeClock;
     if (clockType != null) {
-      _pomodoroState = _pomodoroState.copyWith(clockType: clockType);
+      activeClock = clockType;
+      _workClockTypeBeforeLife = null;
+    } else if (targetRealm == AppRealm.life) {
+      if (_pomodoroState.clockType == ClockType.stopwatch) {
+        _workClockTypeBeforeLife = ClockType.stopwatch;
+        activeClock = ClockType.pomodoro;
+      } else {
+        _workClockTypeBeforeLife = null;
+        activeClock = _pomodoroState.clockType;
+      }
+    } else {
+      if (_workClockTypeBeforeLife == ClockType.stopwatch) {
+        activeClock = ClockType.stopwatch;
+        _workClockTypeBeforeLife = null;
+      } else {
+        activeClock = _pomodoroState.clockType;
+      }
+    }
+    if (activeClock != _pomodoroState.clockType) {
+      _pomodoroState = _pomodoroState.copyWith(clockType: activeClock);
     }
 
     _recoveredOpenRecord = null;
@@ -1747,7 +1766,8 @@ class AppStateProvider extends ChangeNotifier {
 
     String newTitle = current.titleSnapshot;
     bool newIsUntitled = current.isUntitledDraft;
-    if (targetRealm == AppRealm.work && _genericLifeTitles.contains(newTitle)) {
+    if (targetRealm == AppRealm.work &&
+        AppDefaults.genericLifeTitles.contains(newTitle)) {
       newTitle = AppDefaults.untitledTaskTitle;
       newIsUntitled = true;
     }
@@ -1848,7 +1868,8 @@ class AppStateProvider extends ChangeNotifier {
 
       String newTitle = rec.titleSnapshot;
       bool newIsUntitled = rec.isUntitledDraft;
-      if (newRealm == AppRealm.work && _genericLifeTitles.contains(newTitle)) {
+      if (newRealm == AppRealm.work &&
+          AppDefaults.genericLifeTitles.contains(newTitle)) {
         newTitle = AppDefaults.untitledTaskTitle;
         newIsUntitled = true;
       }
@@ -2296,7 +2317,7 @@ class AppStateProvider extends ChangeNotifier {
       }
     } else if (createOutcomeIfMissing &&
         !isUntitled &&
-        !_genericLifeTitles.contains(cleanTitle)) {
+        !AppDefaults.genericLifeTitles.contains(cleanTitle)) {
       final newOutcome = OutcomeItem(
         id: _uuid.v4(),
         realm: current.realm,

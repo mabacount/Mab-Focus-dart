@@ -114,7 +114,7 @@ void main() {
     await tester.pumpWidget(buildHarness(provider, const Size(1280, 800)));
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('Mab-Focus v4.0'), findsOneWidget);
+    expect(find.text('Mab-Focus v4.1.0'), findsOneWidget);
     expect(find.textContaining('بازیابی جلسه ناتمام'), findsOneWidget);
     expect(provider.dashboardRealm, AppRealm.work);
     expect(provider.activePalette.accent, RealmPalette.work.accent);

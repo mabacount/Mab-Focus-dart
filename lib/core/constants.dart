@@ -81,9 +81,27 @@ class AppDurations {
   static const int overtimeNudgeIntervalSeconds = 300;
 }
 
+class AppMeta {
+  static const String version = '4.1.0';
+  static const String buildNumber = '2';
+  static const String fullVersion = 'v$version+$buildNumber';
+  static const String shortTitle = 'Mab-Focus v$version';
+  static const String windowTitle = 'Mab-Focus v$version — Work & Life OS';
+  static const String releaseCodename = 'تداوم تمرکز (Focus Continuity)';
+}
+
 class AppDefaults {
   static const String defaultTxtFileName = 'ChronoFlow_WorkLog.txt';
   static const String untitledTaskTitle = 'تسک بدون عنوان';
+
+  static const Set<String> genericLifeTitles = {
+    'استراحت کوتاه (زندگی)',
+    'استراحت طولانی (زندگی)',
+    'زندگی و استراحت آزاد',
+    'استراحت ۵ دقیقه‌ای',
+    'استراحت کوتاه‌مدت',
+    'کرنومتر زندگی و استراحت آزاد',
+  };
 
   static const String settingKeyGCalSyncLevel = 'gcal_sync_level';
   static const String settingKeyTxtPath = 'txt_log_path';

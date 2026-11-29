@@ -126,7 +126,7 @@ class PlatformHelper {
       backgroundColor: AppColors.background,
       skipTaskbar: false,
       titleBarStyle: TitleBarStyle.normal,
-      title: 'Mab-Focus v4.0 — Work & Life OS',
+      title: AppMeta.windowTitle,
     );
 
     try {

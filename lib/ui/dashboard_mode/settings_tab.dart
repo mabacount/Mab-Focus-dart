@@ -793,7 +793,7 @@ class _SettingsTabState extends State<SettingsTab> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'نسخه فعلی: v4.1.0+2 — تداوم تمرکز (Focus Continuity)',
+                    'نسخه فعلی: ${AppMeta.fullVersion} — ${AppMeta.releaseCodename}',
                     style: GoogleFonts.jetBrainsMono(
                       fontSize: 12.5,
                       fontWeight: FontWeight.bold,

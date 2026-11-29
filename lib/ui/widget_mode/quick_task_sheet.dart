@@ -31,8 +31,11 @@ class _QuickTaskSheetState extends State<QuickTaskSheet> {
         (active.id != _syncedRecordId || activeRealm != _syncedRealm)) {
       _syncedRecordId = active.id;
       _syncedRealm = activeRealm;
-      _titleController.text =
-          active.isUntitledDraft ? '' : active.titleSnapshot;
+      final nextText = active.isUntitledDraft ? '' : active.titleSnapshot;
+      _titleController.value = TextEditingValue(
+        text: nextText,
+        selection: TextSelection.collapsed(offset: nextText.length),
+      );
       _selectedOutcomeId = active.outcomeId;
       _selectedProjectId = active.projectId;
       _selectedTagIds
@@ -82,7 +85,9 @@ class _QuickTaskSheetState extends State<QuickTaskSheet> {
             .toList();
         final activeOutcome = provider.activeOutcome;
 
-        return Container(
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: Container(
           padding: const EdgeInsets.all(11),
           decoration: BoxDecoration(
             color: AppColors.surface,
@@ -819,6 +824,7 @@ class _QuickTaskSheetState extends State<QuickTaskSheet> {
               ],
             ),
           ),
+        ),
         );
       },
     );

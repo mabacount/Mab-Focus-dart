@@ -6,10 +6,12 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:window_manager/window_manager.dart';
+import 'core/app_logger.dart';
 import 'core/constants.dart';
 import 'core/platform_helper.dart';
 import 'models/pomodoro_state.dart';
 import 'providers/app_state_provider.dart';
+import 'services/database_service.dart';
 import 'services/music_player_service.dart';
 import 'ui/app_shell.dart';
 import 'ui/shared/work_note_standalone_window.dart';
@@ -39,7 +41,19 @@ Future<void> main(List<String> args) async {
           return;
         }
       }
-    } catch (_) {}
+    } catch (e, st) {
+      AppLogger.warn('Main', 'Secondary window args check skipped: $e');
+      if (st.toString().isNotEmpty) {
+        // Logged for diagnostics
+      }
+    }
+  }
+
+  try {
+    final dbDir = await DatabaseService.instance.getDatabaseDirectoryPath();
+    await AppLogger.init(dbDir);
+  } catch (e) {
+    AppLogger.warn('Main', 'AppLogger init skipped: $e');
   }
 
   await PlatformHelper.initWindowManager();
@@ -93,19 +107,27 @@ class _MabFocusAppState extends State<MabFocusApp> with WindowListener {
     _isShuttingDown = true;
     try {
       await WorkNoteWindowCoordinator.instance.disposeHostWindow();
-    } catch (_) {}
+    } catch (e) {
+      AppLogger.warn('Main', 'Failed to dispose work note host window', e);
+    }
     try {
       if (mounted) {
         await context
             .read<AppStateProvider>()
             .flushPendingMutations()
-            .timeout(const Duration(seconds: 3), onTimeout: () {});
+            .timeout(const Duration(seconds: 3), onTimeout: () {
+          AppLogger.warn('Main', 'flushPendingMutations timed out on close');
+        });
       }
-    } catch (_) {}
+    } catch (e, st) {
+      AppLogger.error('Main', 'Error flushing mutations on close', e, st);
+    }
     try {
       await windowManager.setPreventClose(false);
       await windowManager.close();
-    } catch (_) {}
+    } catch (e, st) {
+      AppLogger.error('Main', 'Error closing window', e, st);
+    }
   }
 
   @override
@@ -128,7 +150,7 @@ class _MabFocusAppState extends State<MabFocusApp> with WindowListener {
         GoogleFonts.vazirmatnTextTheme(ThemeData.dark().textTheme);
 
     return MaterialApp(
-      title: 'Mab-Focus v4.0',
+      title: AppMeta.shortTitle,
       debugShowCheckedModeBanner: false,
       locale: const Locale('fa', 'IR'),
       supportedLocales: const [

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:watcher/watcher.dart';
+import '../core/app_logger.dart';
 import 'database_service.dart';
 import 'ecosystem_core_service.dart';
 
@@ -83,14 +84,15 @@ class EcosystemBridgeService {
               try {
                 await DatabaseService.instance.reconcileWithEcosystemCore();
                 await onExternalDatabaseChanged?.call();
-              } catch (e) {
-                debugPrint('[EcosystemBridge] Error refreshing data: $e');
+              } catch (e, st) {
+                AppLogger.error(
+                    'EcosystemBridge', 'Error refreshing data', e, st);
               }
             });
           }
         },
         onError: (err) {
-          debugPrint('[EcosystemBridge] DirectoryWatcher error: $err');
+          AppLogger.warn('EcosystemBridge', 'DirectoryWatcher error', err);
         },
       );
 
@@ -120,25 +122,27 @@ class EcosystemBridgeService {
                   if (changed) {
                     await onExternalDatabaseChanged?.call();
                   }
-                } catch (e) {
-                  debugPrint('[EcosystemBridge] Core reconcile error: $e');
+                } catch (e, st) {
+                  AppLogger.error(
+                      'EcosystemBridge', 'Core reconcile error', e, st);
                 }
               });
             }
           },
           onError: (err) {
-            debugPrint('[EcosystemBridge] Core DirectoryWatcher error: $err');
+            AppLogger.warn(
+                'EcosystemBridge', 'Core DirectoryWatcher error', err);
           },
         );
-        debugPrint(
-            '[EcosystemBridge] Watching core ecosystem folder: $coreDirPath');
+        AppLogger.info(
+            'EcosystemBridge', 'Watching core ecosystem folder: $coreDirPath');
       } catch (e) {
-        debugPrint('[EcosystemBridge] Core watcher setup warning: $e');
+        AppLogger.warn('EcosystemBridge', 'Core watcher setup warning', e);
       }
 
-      debugPrint('[EcosystemBridge] Watching database folder: $dbDirPath');
-    } catch (e) {
-      debugPrint('[EcosystemBridge] Failed to start watcher: $e');
+      AppLogger.info('EcosystemBridge', 'Watching database folder: $dbDirPath');
+    } catch (e, st) {
+      AppLogger.error('EcosystemBridge', 'Failed to start watcher', e, st);
     }
   }
 

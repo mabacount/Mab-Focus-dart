@@ -43,6 +43,7 @@ class SearchableTaskInput extends StatefulWidget {
 
 class _SearchableTaskInputState extends State<SearchableTaskInput> {
   final FocusNode _focusNode = FocusNode();
+  final ScrollController _textScrollController = ScrollController();
   bool _isFocused = false;
   String _query = '';
 
@@ -51,6 +52,27 @@ class _SearchableTaskInputState extends State<SearchableTaskInput> {
     super.initState();
     _query = widget.controller.text.trim().toLowerCase();
     widget.controller.addListener(_onTextChanged);
+    _focusNode.addListener(_onFocusChanged);
+  }
+
+  void _onFocusChanged() {
+    if (!mounted) return;
+    if (_focusNode.hasFocus != _isFocused) {
+      setState(() => _isFocused = _focusNode.hasFocus);
+    }
+    if (_focusNode.hasFocus) {
+      _scrollToEnd();
+    }
+  }
+
+  void _scrollToEnd() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_textScrollController.hasClients) return;
+      final maxExtent = _textScrollController.position.maxScrollExtent;
+      if (maxExtent > 0) {
+        _textScrollController.jumpTo(maxExtent);
+      }
+    });
   }
 
   void _onTextChanged() {
@@ -58,11 +80,16 @@ class _SearchableTaskInputState extends State<SearchableTaskInput> {
     if (next != _query && mounted) {
       setState(() => _query = next);
     }
+    if (_focusNode.hasFocus) {
+      _scrollToEnd();
+    }
   }
 
   @override
   void dispose() {
+    _focusNode.removeListener(_onFocusChanged);
     widget.controller.removeListener(_onTextChanged);
+    _textScrollController.dispose();
     _focusNode.dispose();
     super.dispose();
   }
@@ -131,15 +158,16 @@ class _SearchableTaskInputState extends State<SearchableTaskInput> {
             historicalList.isNotEmpty ||
             showCreateRow);
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Focus(
-          onFocusChange: (focus) => setState(() => _isFocused = focus),
-          child: TextField(
+    return TextFieldTapRegion(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
             controller: widget.controller,
             focusNode: _focusNode,
+            scrollController: _textScrollController,
+            textDirection: TextDirection.rtl,
             style:
                 const TextStyle(fontSize: 12.5, color: AppColors.textPrimary),
             decoration: InputDecoration(
@@ -183,7 +211,6 @@ class _SearchableTaskInputState extends State<SearchableTaskInput> {
               }
             },
           ),
-        ),
         if (showDropdown) ...[
           const SizedBox(height: 6),
           Container(
@@ -407,6 +434,7 @@ class _SearchableTaskInputState extends State<SearchableTaskInput> {
           ),
         ],
       ],
+    ),
     );
   }
 }

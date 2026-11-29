@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import '../core/app_logger.dart';
 import '../core/constants.dart';
 import '../models/music_track.dart';
 import '../models/outcome_item.dart';
@@ -13,6 +14,7 @@ import '../models/project_node.dart';
 import '../models/scheduled_block.dart';
 import '../models/session_note.dart';
 import '../models/time_record.dart';
+import 'backup_service.dart';
 import 'ecosystem_core_service.dart';
 
 class DatabaseService {
@@ -71,14 +73,11 @@ class DatabaseService {
         try {
           await db.execute('PRAGMA journal_mode = WAL;');
           await db.execute('PRAGMA synchronous = NORMAL;');
-        } catch (_) {}
+        } catch (e) {
+          AppLogger.warn('DatabaseService', 'WAL/synchronous PRAGMA failed', e);
+        }
       },
       onOpen: (db) async {
-        await db.execute('PRAGMA busy_timeout = 5000;');
-        try {
-          await db.execute('PRAGMA journal_mode = WAL;');
-          await db.execute('PRAGMA synchronous = NORMAL;');
-        } catch (_) {}
         await _ensureUnifiedProjectColumns(db);
       },
       onCreate: createSchemaV5,
@@ -242,6 +241,8 @@ class DatabaseService {
         'CREATE INDEX IF NOT EXISTS idx_outcomes_project ON outcomes(project_id)');
     await db.execute(
         'CREATE INDEX IF NOT EXISTS idx_records_realm_start ON time_records(realm, start_time)');
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_records_start_realm_project ON time_records(start_time DESC, realm, project_id)');
     await db.execute(
         'CREATE INDEX IF NOT EXISTS idx_records_outcome ON time_records(outcome_id)');
     await db.execute(
@@ -680,6 +681,8 @@ class DatabaseService {
         applied_at TEXT NOT NULL
       )
     ''');
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_records_start_realm_project ON time_records(start_time DESC, realm, project_id)');
     _unifiedColumnsVerified = true;
   }
 
@@ -717,6 +720,9 @@ class DatabaseService {
   }
 
   Future<void> deleteProject(String id) async {
+    if (!_isTestDb) {
+      await BackupService.createSnapshot(reason: 'before_delete_project');
+    }
     final db = await database;
     await _ensureUnifiedProjectColumns(db);
     final allProjects = await getProjects(includeArchived: true);
@@ -763,6 +769,9 @@ class DatabaseService {
   /// - زیرپروژه‌های مستقیم مبدا به فرزند مقصد تبدیل می‌شوند.
   /// - در آخر پروژه‌ی مبدا (تنها خودش) حذف می‌شود.
   Future<void> mergeProject(String sourceId, String targetId) async {
+    if (!_isTestDb) {
+      await BackupService.createSnapshot(reason: 'before_merge_project');
+    }
     final db = await database;
     await _ensureUnifiedProjectColumns(db);
     final allProjects = await getProjects(includeArchived: true);
@@ -1026,6 +1035,40 @@ class DatabaseService {
       where: realm != null ? 'realm = ?' : null,
       whereArgs: realm != null ? [realm.dbValue] : null,
       orderBy: 'start_time DESC',
+    );
+    return maps.map((e) => TimeRecord.fromMap(e)).toList();
+  }
+
+  /// دریافت صفحه‌بندی‌شده رکوردهای زمانی جهت گزارش‌گیری و بهینه‌سازی حافظه
+  Future<List<TimeRecord>> getTimeRecordsPaged({
+    required int offset,
+    required int limit,
+    DateTime? from,
+    DateTime? to,
+    AppRealm? realm,
+  }) async {
+    final db = await database;
+    final List<String> conditions = [];
+    final List<Object?> args = [];
+    if (realm != null) {
+      conditions.add('realm = ?');
+      args.add(realm.dbValue);
+    }
+    if (from != null) {
+      conditions.add('start_time >= ?');
+      args.add(from.toIso8601String());
+    }
+    if (to != null) {
+      conditions.add('start_time <= ?');
+      args.add(to.toIso8601String());
+    }
+    final maps = await db.query(
+      'time_records',
+      where: conditions.isEmpty ? null : conditions.join(' AND '),
+      whereArgs: args.isEmpty ? null : args,
+      orderBy: 'start_time DESC',
+      limit: limit,
+      offset: offset,
     );
     return maps.map((e) => TimeRecord.fromMap(e)).toList();
   }
