@@ -187,29 +187,31 @@ class _QuickTaskSheetState extends State<QuickTaskSheet> {
                       }
                     }
                   },
-                  onSelectOutcome: (OutcomeItem outcome) async {
+                  onSelectOutcome: (OutcomeItem outcome) {
                     setState(() {
                       _selectedOutcomeId = outcome.id;
                       _selectedProjectId = outcome.projectId;
+                      _titleController.value = TextEditingValue(
+                        text: outcome.title,
+                        selection:
+                            TextSelection.collapsed(offset: outcome.title.length),
+                      );
                     });
-                    await provider.startOrSwitchToOutcome(
-                      outcome,
-                      tagIds: _selectedTagIds.toList(),
-                    );
-                    await provider.toggleQuickMenuExpanded(false);
                   },
-                  onSelectHistoricalRecord: (record) async {
+                  onSelectHistoricalRecord: (record) {
                     setState(() {
                       _selectedOutcomeId = null;
                       _selectedProjectId = record.projectId;
+                      if (_selectedTagIds.isEmpty && record.tagIds.isNotEmpty) {
+                        _selectedTagIds.addAll(record.tagIds);
+                      }
+                      _titleController.value = TextEditingValue(
+                        text: record.titleSnapshot,
+                        selection: TextSelection.collapsed(
+                          offset: record.titleSnapshot.length,
+                        ),
+                      );
                     });
-                    await provider.startOrSwitchToHistoricalRecord(
-                      record,
-                      tagIds: _selectedTagIds.isEmpty
-                          ? record.tagIds
-                          : _selectedTagIds.toList(),
-                    );
-                    await provider.toggleQuickMenuExpanded(false);
                   },
                   onCreateNew: (newTitle) async {
                     await provider.createAndStartOutcome(
@@ -692,7 +694,22 @@ class _QuickTaskSheetState extends State<QuickTaskSheet> {
                                 tagIds: _selectedTagIds.toList(),
                               );
                             } else {
-                              if (cleanTitle.isNotEmpty) {
+                              OutcomeItem? selectedOutcome;
+                              if (_selectedOutcomeId != null) {
+                                final out =
+                                    provider.getOutcomeById(_selectedOutcomeId!);
+                                if (out != null &&
+                                    (cleanTitle.isEmpty ||
+                                        out.title == cleanTitle)) {
+                                  selectedOutcome = out;
+                                }
+                              }
+                              if (selectedOutcome != null) {
+                                await provider.startOrSwitchToOutcome(
+                                  selectedOutcome,
+                                  tagIds: _selectedTagIds.toList(),
+                                );
+                              } else if (cleanTitle.isNotEmpty) {
                                 await provider.createAndStartOutcome(
                                   realm: activeRealm,
                                   title: cleanTitle,
@@ -765,7 +782,22 @@ class _QuickTaskSheetState extends State<QuickTaskSheet> {
                               );
                               _titleController.clear();
                             } else {
-                              if (cleanTitle.isNotEmpty) {
+                              OutcomeItem? selectedOutcome;
+                              if (_selectedOutcomeId != null) {
+                                final out =
+                                    provider.getOutcomeById(_selectedOutcomeId!);
+                                if (out != null &&
+                                    (cleanTitle.isEmpty ||
+                                        out.title == cleanTitle)) {
+                                  selectedOutcome = out;
+                                }
+                              }
+                              if (selectedOutcome != null) {
+                                await provider.startOrSwitchToOutcome(
+                                  selectedOutcome,
+                                  tagIds: _selectedTagIds.toList(),
+                                );
+                              } else if (cleanTitle.isNotEmpty) {
                                 await provider.createAndStartOutcome(
                                   realm: activeRealm,
                                   title: cleanTitle,

@@ -267,7 +267,11 @@ class _SearchableTaskInputState extends State<SearchableTaskInput> {
                   return InkWell(
                     borderRadius: BorderRadius.circular(6),
                     onTap: () {
-                      widget.controller.text = outcome.title;
+                      widget.controller.value = TextEditingValue(
+                        text: outcome.title,
+                        selection:
+                            TextSelection.collapsed(offset: outcome.title.length),
+                      );
                       _focusNode.unfocus();
                       widget.onSelectOutcome?.call(outcome);
                     },
@@ -324,7 +328,11 @@ class _SearchableTaskInputState extends State<SearchableTaskInput> {
                   return InkWell(
                     borderRadius: BorderRadius.circular(6),
                     onTap: () {
-                      widget.controller.text = outcome.title;
+                      widget.controller.value = TextEditingValue(
+                        text: outcome.title,
+                        selection:
+                            TextSelection.collapsed(offset: outcome.title.length),
+                      );
                       _focusNode.unfocus();
                       widget.onSelectOutcome?.call(outcome);
                     },
@@ -380,7 +388,12 @@ class _SearchableTaskInputState extends State<SearchableTaskInput> {
                   return InkWell(
                     borderRadius: BorderRadius.circular(6),
                     onTap: () {
-                      widget.controller.text = rec.titleSnapshot;
+                      widget.controller.value = TextEditingValue(
+                        text: rec.titleSnapshot,
+                        selection: TextSelection.collapsed(
+                          offset: rec.titleSnapshot.length,
+                        ),
+                      );
                       _focusNode.unfocus();
                       widget.onSelectHistoricalRecord?.call(rec);
                     },

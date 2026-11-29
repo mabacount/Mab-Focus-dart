@@ -2312,8 +2312,15 @@ class AppStateProvider extends ChangeNotifier {
     if (effectiveOutcomeId != null) {
       final outcome =
           await DatabaseService.instance.getOutcomeById(effectiveOutcomeId);
-      if (outcome != null && outcome.projectId != null) {
-        effectiveProjectId = outcome.projectId;
+      if (outcome != null) {
+        if (outcome.isCompleted) {
+          await DatabaseService.instance.updateOutcome(
+            outcome.copyWith(isCompleted: false, clearCompletedAt: true),
+          );
+        }
+        if (outcome.projectId != null) {
+          effectiveProjectId = outcome.projectId;
+        }
       }
     } else if (createOutcomeIfMissing &&
         !isUntitled &&
